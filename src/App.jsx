@@ -378,7 +378,9 @@ function Wordmark({ size = 30, tagline = true }) {
    LANDING PAGE
    ============================================================ */
 function Landing({ onEnter }) {
-  const section = { maxWidth: 1120, margin: "0 auto", padding: "0 24px" };
+  const section = { maxWidth: 1280, margin: "0 auto", padding: "0 24px" };
+  const navLinks = [["Pricing", "pricing"], ["How it works", "how"], ["FAQ", "faq"]];
+  const goTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
   const h2 = { fontFamily: SERIF, fontSize: 34, color: C.ivory, lineHeight: 1.15, margin: "0 0 14px" };
   const lede = { fontFamily: SANS, fontSize: 16, color: C.mute, lineHeight: 1.7, maxWidth: 620 };
 
@@ -408,9 +410,21 @@ function Landing({ onEnter }) {
       {/* top nav */}
       <div style={{ position: "sticky", top: 0, zIndex: 40, background: "rgba(11,11,11,.82)",
         backdropFilter: "blur(10px)", borderBottom: `1px solid ${C.lineSoft}` }}>
-        <div style={{ ...section, height: 68, display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+        <div style={{ ...section, height: 68, display: "grid",
+          gridTemplateColumns: "1fr auto 1fr", alignItems: "center", gap: 16 }}>
           <Wordmark size={26} />
-          <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+          <nav className="nav-center" style={{ alignItems: "center", gap: 26, justifySelf: "center" }}>
+            {navLinks.map(([label, id]) => (
+              <button key={id} onClick={() => goTo(id)}
+                style={{ background: "none", border: 0, cursor: "pointer", padding: "6px 2px",
+                  fontFamily: SANS, fontSize: 14, letterSpacing: ".02em", color: C.mute }}
+                onMouseEnter={(e) => (e.currentTarget.style.color = C.ivory)}
+                onMouseLeave={(e) => (e.currentTarget.style.color = C.mute)}>
+                {label}
+              </button>
+            ))}
+          </nav>
+          <div style={{ display: "flex", alignItems: "center", gap: 10, justifySelf: "end" }}>
             <GoldButton ghost small onClick={onEnter}>Sign in</GoldButton>
             <GoldButton small onClick={onEnter}>Build Your Brand Brain →</GoldButton>
           </div>
@@ -520,7 +534,7 @@ function Landing({ onEnter }) {
       </div>
 
       {/* HOW IT WORKS */}
-      <div id="how" style={{ ...section, padding: "64px 24px" }}>
+      <div id="how" style={{ ...section, padding: "64px 24px", scrollMarginTop: 84 }}>
         <Eyebrow>How it works</Eyebrow>
         <h2 style={h2}>Teach it once. On-brand forever.</h2>
         <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 16, marginTop: 22 }} className="md:grid-cols-4">
@@ -568,7 +582,7 @@ function Landing({ onEnter }) {
       </div>
 
       {/* PRICING */}
-      <div style={{ background: C.jet, borderTop: `1px solid ${C.lineSoft}`, borderBottom: `1px solid ${C.lineSoft}` }}>
+      <div id="pricing" style={{ background: C.jet, borderTop: `1px solid ${C.lineSoft}`, borderBottom: `1px solid ${C.lineSoft}`, scrollMarginTop: 84 }}>
         <div style={{ ...section, padding: "64px 24px" }}>
           <Eyebrow>Pricing</Eyebrow>
           <h2 style={h2}>Start free. Scale when you're ready.</h2>
@@ -598,7 +612,7 @@ function Landing({ onEnter }) {
       </div>
 
       {/* FAQ */}
-      <div style={{ ...section, padding: "64px 24px" }}>
+      <div id="faq" style={{ ...section, padding: "64px 24px", scrollMarginTop: 84 }}>
         <Eyebrow>FAQ</Eyebrow>
         <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 14, marginTop: 8 }} className="md:grid-cols-2">
           {faqs.map(([q, a]) => (
