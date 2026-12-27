@@ -1,4 +1,13 @@
+import Website, { publicPages } from './marketing/Website'
+import { VerifyEmail } from './revenue/Activation'
+import Revenue from "./revenue/Revenue.jsx";
 import React, { useState, useEffect, useRef, useMemo } from "react";
+import { Routes, Route, Navigate, useNavigate, useLocation, useSearchParams } from "react-router-dom";
+import {
+  getOnboardingSchema, getOnboarding, putOnboarding, prefillOnboarding,
+  generateBrain, getBrain, patchBrainField, regenerateBrain, resyncBrainSection, addBrainNote,
+} from "./api.js";
+import { useAuth } from "./auth.jsx";
 
 /* ============================================================
    AURAOS.ai — BRAND OS / BRAND BRAIN MVP V1  ·  BY AURA6 MEDIA
@@ -338,7 +347,7 @@ function Modal({ open, onClose, title, children, wide }) {
   );
 }
 
-function Field({ label, value, onChange, textarea, placeholder, options }) {
+function Field({ label, value, onChange, textarea, placeholder, options, type = "text", onKeyDown }) {
   const base = { width: "100%", fontFamily: SANS, fontSize: 14, color: C.ivory, background: C.panel,
     border: `1px solid ${C.line}`, borderRadius: 10, padding: "11px 13px", outline: "none",
     boxSizing: "border-box" };
@@ -353,7 +362,8 @@ function Field({ label, value, onChange, textarea, placeholder, options }) {
         <textarea value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)}
           rows={textarea === true ? 4 : textarea} style={{ ...base, resize: "vertical", lineHeight: 1.55 }} />
       ) : (
-        <input value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} style={base} />
+        <input type={type} value={value} placeholder={placeholder} onKeyDown={onKeyDown}
+          onChange={(e) => onChange(e.target.value)} style={base} />
       )}
     </label>
   );
@@ -377,7 +387,7 @@ function Wordmark({ size = 30, tagline = true }) {
 /* ============================================================
    LANDING PAGE
    ============================================================ */
-function Landing({ onEnter }) {
+function Landing({ onEnter, onBuild, onSignIn }) {
   const section = { maxWidth: 1280, margin: "0 auto", padding: "0 24px" };
   const navLinks = [["Pricing", "pricing"], ["How it works", "how"], ["FAQ", "faq"]];
   const goTo = (id) => document.getElementById(id)?.scrollIntoView({ behavior: "smooth" });
@@ -425,8 +435,8 @@ function Landing({ onEnter }) {
             ))}
           </nav>
           <div style={{ display: "flex", alignItems: "center", gap: 10, justifySelf: "end" }}>
-            <GoldButton ghost small onClick={onEnter}>Sign in</GoldButton>
-            <GoldButton small onClick={onEnter}>Build Your Brand Brain →</GoldButton>
+            <GoldButton ghost small onClick={onSignIn}>Sign in</GoldButton>
+            <GoldButton small onClick={onBuild}>Build Your Brand Brain →</GoldButton>
           </div>
         </div>
       </div>
@@ -454,7 +464,7 @@ function Landing({ onEnter }) {
               AuraOS builds an AI Brand Brain that remembers your voice, values, positioning and identity.
             </p>
             <div style={{ display: "flex", gap: 12, flexWrap: "wrap" }}>
-              <GoldButton onClick={onEnter}>Build Your Brand Brain →</GoldButton>
+              <GoldButton onClick={onBuild}>Build Your Brand Brain →</GoldButton>
               <GoldButton ghost onClick={() => document.getElementById("how")?.scrollIntoView({ behavior: "smooth" })}>
                 See how it works
               </GoldButton>
@@ -632,7 +642,7 @@ function Landing({ onEnter }) {
           <p style={{ ...lede, margin: "0 auto 24px", textAlign: "center" }}>
             Teach AuraOS how your business speaks, what it believes, who it serves — then create content that stays consistently on-brand.
           </p>
-          <GoldButton onClick={onEnter}>Build Your Brand Brain →</GoldButton>
+          <GoldButton onClick={onBuild}>Build Your Brand Brain →</GoldButton>
         </Card>
       </div>
 
@@ -810,6 +820,7 @@ function Dashboard({ brand, library, usage, setPage }) {
 /* ---------- BRAND BRAIN ---------- */
 function BrandBrain({ brand, setBrand }) {
   const [edit, setEdit] = useState(null); // module key
+  const navigate = useNavigate();
 
   const modules = [
     { key: "identity", title: "Brand Identity", body: brand.description },
@@ -824,9 +835,17 @@ function BrandBrain({ brand, setBrand }) {
 
   return (
     <div>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12,
+        border: `1px solid ${C.line}`, borderRadius: 12, padding: "12px 16px", marginBottom: 20 }}>
+        <span style={{ fontSize: 13, color: C.mute }}>
+          This is an example. Your real, AI-generated Brand Brain lives on its own page.
+        </span>
+        <GoldButton small onClick={() => navigate("/brain")}>Open your Brand Brain →</GoldButton>
+      </div>
+
       <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-end", marginBottom: 8 }}>
         <div>
-          <div style={{ fontFamily: SERIF, fontSize: 26, color: C.ivory }}>Aura Brand Brain</div>
+          <div style={{ fontFamily: SERIF, fontSize: 26, color: C.ivory }}>Aura Brand Brain <span style={{ fontSize: 13, color: C.graphite }}>· demo</span></div>
           <div style={{ color: C.slate, fontSize: 14 }}>The living intelligence layer behind your brand.</div>
         </div>
         <ScoreRing value={brand.completeness} size={84} label="Complete" stroke={7} />
@@ -1381,6 +1400,8 @@ function Billing({ usage, setUsage }) {
 
 /* ---------- SETTINGS ---------- */
 function Settings({ brand }) {
+  const { user, signOut } = useAuth();
+  const navigate = useNavigate();
   return (
     <div>
       <div style={{ fontFamily: SERIF, fontSize: 26, color: C.ivory }}>Settings</div>
@@ -1388,17 +1409,18 @@ function Settings({ brand }) {
       <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 14 }} className="md:grid-cols-2">
         <Card>
           <div style={{ fontSize: 12, letterSpacing: ".14em", color: C.gold, marginBottom: 14 }}>WORKSPACE</div>
-          <Row k="Name" v={brand.name} />
+          <Row k="Name" v={user?.name || brand.name} />
           <Row k="Plan" v={PLANS.find((p) => p.id === "pro").name} />
           <Row k="Members" v="1 (you)" />
           <Row k="Data isolation" v="Per-workspace ✓" />
         </Card>
         <Card>
           <div style={{ fontSize: 12, letterSpacing: ".14em", color: C.gold, marginBottom: 14 }}>ACCOUNT</div>
-          <Row k="Signed in as" v="you@aura6media.com  [demo]" />
+          <Row k="Signed in as" v={user?.email || "—"} />
           <Row k="Role" v="Owner" />
-          <Row k="Region" v={brand.location} />
-          <div style={{ marginTop: 12 }}><GoldButton small ghost>Sign out</GoldButton></div>
+          <div style={{ marginTop: 12 }}>
+            <GoldButton small ghost onClick={async () => { await signOut(); navigate("/"); }}>Sign out</GoldButton>
+          </div>
         </Card>
       </div>
     </div>
@@ -1414,13 +1436,797 @@ function Row({ k, v }) {
 }
 
 /* ============================================================
+   Shared bits for onboarding (§5) + Brand Brain (§6/§7)
+   ============================================================ */
+function CenterNote({ children }) {
+  return (
+    <div style={{ background: C.obsidian, color: C.slate, minHeight: "100vh", display: "grid",
+      placeItems: "center", fontFamily: SANS, fontSize: 13, letterSpacing: ".16em",
+      textTransform: "uppercase" }}>{children}</div>
+  );
+}
+
+function ErrBox({ msg }) {
+  if (!msg) return null;
+  return (
+    <div style={{ border: `1px solid ${C.warn}`, background: "rgba(224,176,80,.10)", color: C.goldHi,
+      borderRadius: 10, padding: "10px 14px", fontSize: 13.5, marginBottom: 18 }}>{msg}</div>
+  );
+}
+
+function timeAgo(iso) {
+  if (!iso) return "";
+  const s = Math.floor((Date.now() - new Date(iso).getTime()) / 1000);
+  if (s < 60) return "just now";
+  if (s < 3600) return `${Math.floor(s / 60)}m ago`;
+  if (s < 86400) return `${Math.floor(s / 3600)}h ago`;
+  return `${Math.floor(s / 86400)}d ago`;
+}
+
+const inputBase = {
+  width: "100%", fontFamily: SANS, fontSize: 14, color: C.ivory, background: C.panel,
+  border: `1px solid ${C.line}`, borderRadius: 10, padding: "11px 13px", outline: "none",
+  boxSizing: "border-box",
+};
+const LIST_TYPES = new Set(["multiselect", "list", "colorlist"]);
+
+const isBlank = (v) =>
+  v == null || (typeof v === "string" && !v.trim()) || (Array.isArray(v) && v.length === 0);
+
+/* ---- §5 dynamic form field ---- */
+function SchemaField({ def, value, onChange }) {
+  const label = (
+    <div style={{ fontFamily: SANS, fontSize: 12, color: C.slate, marginBottom: 6, letterSpacing: ".02em" }}>
+      {def.label}{def.required && <span style={{ color: C.gold }}> *</span>}
+      {def.help && <span style={{ color: C.graphite }}> — {def.help}</span>}
+    </div>
+  );
+  const wrap = { marginBottom: 16 };
+
+  if (def.deferred) {
+    return (
+      <div style={wrap}>{label}
+        <div style={{ ...inputBase, color: C.graphite, cursor: "not-allowed" }}>Uploads land in a later phase</div>
+      </div>
+    );
+  }
+  if (def.type === "longtext") {
+    return (
+      <div style={wrap}>{label}
+        <textarea value={value || ""} rows={4} onChange={(e) => onChange(e.target.value)}
+          style={{ ...inputBase, resize: "vertical", lineHeight: 1.55 }} />
+      </div>
+    );
+  }
+  if (def.type === "select") {
+    const known = def.options || [];
+    const custom = !!value && !known.includes(value);
+    return (
+      <div style={wrap}>{label}
+        <select value={custom ? "__c" : (value || "")} style={inputBase}
+          onChange={(e) => onChange(e.target.value === "__c" ? "" : e.target.value)}>
+          <option value="" style={{ background: C.panel }}>Select…</option>
+          {known.map((o) => <option key={o} value={o} style={{ background: C.panel }}>{o}</option>)}
+          {def.allowCustom && <option value="__c" style={{ background: C.panel }}>Other…</option>}
+        </select>
+        {def.allowCustom && custom && (
+          <input value={value} placeholder="Type your own" onChange={(e) => onChange(e.target.value)}
+            style={{ ...inputBase, marginTop: 8 }} />
+        )}
+      </div>
+    );
+  }
+  if (LIST_TYPES.has(def.type)) {
+    return <ListField def={def} value={Array.isArray(value) ? value : []} onChange={onChange} label={label} wrap={wrap} />;
+  }
+  return (
+    <div style={wrap}>{label}
+      <input value={value || ""} placeholder={def.type === "url" ? "https://…" : ""}
+        onChange={(e) => onChange(e.target.value)} style={inputBase} />
+    </div>
+  );
+}
+
+function ListField({ def, value, onChange, label, wrap }) {
+  const [draft, setDraft] = useState("");
+  const isColor = def.type === "colorlist";
+  const isMulti = def.type === "multiselect";
+  const add = (v) => {
+    const t = (v ?? draft).trim();
+    if (t && !value.includes(t)) onChange([...value, t]);
+    setDraft("");
+  };
+  const setAt = (i, v) => onChange(value.map((x, k) => (k === i ? v : x)));
+  const removeAt = (i) => onChange(value.filter((_, k) => k !== i));
+
+  return (
+    <div style={wrap}>{label}
+      {isMulti && (def.options || []).length > 0 && (
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6, marginBottom: value.some((v) => !def.options.includes(v)) ? 8 : 10 }}>
+          {def.options.map((o) => {
+            const on = value.includes(o);
+            return (
+              <button key={o} type="button" onClick={() => onChange(on ? value.filter((x) => x !== o) : [...value, o])}
+                style={{ fontSize: 12.5, padding: "5px 11px", borderRadius: 999, cursor: "pointer",
+                  border: `1px solid ${on ? "transparent" : C.line}`,
+                  background: on ? "rgba(232,184,88,.14)" : C.panel2, color: on ? C.champagne : C.mute }}>{o}</button>
+            );
+          })}
+        </div>
+      )}
+      {value.filter((v) => !(isMulti && (def.options || []).includes(v))).map((item) => {
+        const i = value.indexOf(item);
+        return (
+          <div key={i} style={{ display: "flex", gap: 8, alignItems: "center", marginBottom: 6 }}>
+            {isColor && <span style={{ width: 22, height: 22, borderRadius: 6, flexShrink: 0,
+              background: item, border: `1px solid ${C.line}` }} />}
+            <input value={item} onChange={(e) => setAt(i, e.target.value)} style={{ ...inputBase, padding: "8px 11px" }} />
+            <button type="button" onClick={() => removeAt(i)}
+              style={{ background: "none", border: 0, color: C.slate, cursor: "pointer", fontSize: 17 }}>×</button>
+          </div>
+        );
+      })}
+      <div style={{ display: "flex", gap: 8, marginTop: 2 }}>
+        {isColor && (
+          <input type="color" value={/^#[0-9a-f]{6}$/i.test(draft) ? draft : "#E8B858"}
+            onChange={(e) => setDraft(e.target.value)}
+            style={{ width: 40, height: 38, padding: 2, border: `1px solid ${C.line}`, borderRadius: 8, background: C.panel }} />
+        )}
+        <input value={draft} onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") { e.preventDefault(); add(); } }}
+          placeholder={isColor ? "#E8B858" : isMulti ? "Add your own…" : "Add an item, then Enter"}
+          style={{ ...inputBase, padding: "8px 11px" }} />
+        <GoldButton small ghost onClick={() => add()}>Add</GoldButton>
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   ONBOARDING  ·  /build  — §5 six-section wizard
+   ============================================================ */
+function sectionRequiredMet(section, values) {
+  return section.fields.every((f) => {
+    if (!f.required || f.deferred) return true;
+    const v = values[f.key];
+    if (isBlank(v)) return false;
+    if (f.min && Array.isArray(v) && v.length < f.min) return false;
+    return true;
+  });
+}
+
+function Onboarding() {
+  const navigate = useNavigate();
+  const [schema, setSchema] = useState(null);
+  const [values, setValues] = useState({});
+  const [alreadyGenerated, setAlreadyGenerated] = useState(false);
+  const [idx, setIdx] = useState(0);
+  const [maxIdx, setMaxIdx] = useState(0); // furthest section reached — for the progress rail
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState("");
+  const [err, setErr] = useState("");
+
+  useEffect(() => {
+    let off = false;
+    Promise.all([getOnboardingSchema(), getOnboarding()])
+      .then(([sch, ob]) => {
+        if (off) return;
+        const onboarding = ob.onboarding || {};
+        setSchema(sch);
+        setValues({ ...onboarding });
+        setAlreadyGenerated(!!ob.brainGeneratedAt);
+        // Resume a returning user at their first unfinished section; mark all
+        // earlier sections as already visited.
+        const last = sch.sections.length - 1;
+        let resume = sch.sections.findIndex((s) => !sectionRequiredMet(s, onboarding));
+        if (resume === -1) resume = last;
+        setIdx(resume);
+        setMaxIdx(resume);
+      })
+      .catch((e) => setErr(e.message))
+      .finally(() => { if (!off) setLoading(false); });
+    return () => { off = true; };
+  }, []);
+
+  if (loading || !schema) return <CenterNote>Loading…</CenterNote>;
+
+  const sections = schema.sections;
+  const section = sections[idx];
+  const isLast = idx === sections.length - 1;
+  const setVal = (k, v) => setValues((s) => ({ ...s, [k]: v }));
+
+  const missing = section.fields.filter((f) => {
+    if (!f.required || f.deferred) return false;
+    const v = values[f.key];
+    if (isBlank(v)) return true;
+    if (f.min && Array.isArray(v) && v.length < f.min) return true;
+    return false;
+  });
+
+  async function saveSection() {
+    const payload = {};
+    for (const f of section.fields) if (!f.deferred && f.key in values) payload[f.key] = values[f.key];
+    await putOnboarding(section.key, payload);
+  }
+
+  // Single navigation path: always save the current section first, then move.
+  // `finish` runs generation instead of moving. No-op while an op is in flight.
+  async function goTo(target, finish) {
+    if (busy) return;
+    setErr(""); setBusy(finish ? "generate" : "nav");
+    try {
+      await saveSection();
+      if (finish) { await generateBrain(); navigate("/brain"); return; }
+      const next = Math.min(Math.max(target, 0), sections.length - 1);
+      setIdx(next);
+      setMaxIdx((m) => Math.max(m, next));
+      window.scrollTo(0, 0);
+    } catch (e) {
+      setErr(e.message);
+    } finally {
+      setBusy(""); // re-enable nav — incl. Back after a failed generate
+    }
+  }
+
+  async function runPrefill() {
+    setErr(""); setBusy("prefill");
+    try {
+      const { values: pf } = await prefillOnboarding(String(values.website || "").trim());
+      setValues((s) => {
+        const merged = { ...s };
+        for (const [k, v] of Object.entries(pf)) if (isBlank(merged[k])) merged[k] = v;
+        return merged;
+      });
+    } catch (e) { setErr(e.message); }
+    finally { setBusy(""); }
+  }
+
+  const websiteOk = /^https?:\/\/.+\..+/i.test(String(values.website || "").trim());
+
+  return (
+    <div style={{ background: C.obsidian, color: C.ivory, minHeight: "100vh", fontFamily: SANS }}>
+      <div style={{ position: "sticky", top: 0, zIndex: 40, background: "rgba(11,11,11,.82)",
+        backdropFilter: "blur(10px)", borderBottom: `1px solid ${C.lineSoft}` }}>
+        <div style={{ maxWidth: 780, margin: "0 auto", padding: "0 24px", height: 64,
+          display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <Wordmark size={22} />
+          <button onClick={() => navigate("/")} style={{ background: "none", border: 0, cursor: "pointer",
+            fontFamily: SANS, fontSize: 13, color: C.slate }}>← Back to home</button>
+        </div>
+      </div>
+
+      <div style={{ maxWidth: 780, margin: "0 auto", padding: "36px 24px 90px" }}>
+        {alreadyGenerated && (
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 12,
+            border: `1px solid ${C.line}`, borderRadius: 12, padding: "12px 16px", marginBottom: 24 }}>
+            <span style={{ fontSize: 13, color: C.mute }}>You've already generated your Brand Brain.</span>
+            <GoldButton small ghost onClick={() => navigate("/brain")}>Open it →</GoldButton>
+          </div>
+        )}
+
+        {/* section rail — current is gold, any visited section is clickable */}
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginBottom: 26 }}>
+          {sections.map((s, i) => {
+            const current = i === idx;
+            const visited = i <= maxIdx && !current;
+            const done = visited && sectionRequiredMet(s, values);
+            return (
+              <button key={s.key} disabled={!!busy || (!current && !visited)}
+                onClick={() => !current && visited && goTo(i)}
+                style={{ fontSize: 11.5, letterSpacing: ".08em", textTransform: "uppercase",
+                  padding: "5px 10px", borderRadius: 999,
+                  cursor: visited && !busy ? "pointer" : "default",
+                  border: `1px solid ${current ? "transparent" : visited ? C.line : "transparent"}`,
+                  background: current ? GOLD_GRAD : "transparent",
+                  color: current ? "#1a1206" : visited ? C.mute : C.graphite }}>
+                {i + 1}. {s.label}{done ? " ✓" : ""}
+              </button>
+            );
+          })}
+        </div>
+
+        <h2 style={{ fontFamily: SERIF, fontSize: 28, color: C.ivory, margin: "0 0 6px" }}>{section.label}</h2>
+        <p style={{ fontFamily: SANS, fontSize: 14, color: C.slate, margin: "0 0 22px" }}>
+          Fields marked <span style={{ color: C.gold }}>*</span> are required. Everything else is optional.
+        </p>
+
+        <ErrBox msg={err} />
+
+        {idx === 0 && (
+          <div style={{ display: "flex", alignItems: "center", gap: 12, marginBottom: 20 }}>
+            <GoldButton ghost small disabled={!websiteOk || busy === "prefill"} onClick={runPrefill}>
+              {busy === "prefill" ? "Reading your site…" : "✦ Scrape my site to pre-fill"}
+            </GoldButton>
+            <span style={{ fontSize: 12, color: C.graphite }}>Fills empty fields only — never overwrites your input.</span>
+          </div>
+        )}
+
+        <div style={{ maxWidth: 560 }}>
+          {section.fields.map((f) => (
+            <SchemaField key={f.key} def={f} value={values[f.key]} onChange={(v) => setVal(f.key, v)} />
+          ))}
+        </div>
+
+        {missing.length > 0 && (
+          <div style={{ fontSize: 12.5, color: C.warn, marginTop: 4 }}>
+            Still needed: {missing.map((f) => f.label).join(", ")}
+          </div>
+        )}
+
+        <div style={{ display: "flex", gap: 12, marginTop: 24, flexWrap: "wrap" }}>
+          {idx > 0 && (
+            <GoldButton ghost onClick={() => goTo(idx - 1)} disabled={!!busy}>← Back</GoldButton>
+          )}
+          {!isLast && (
+            <GoldButton onClick={() => goTo(idx + 1)} disabled={missing.length > 0 || !!busy}>
+              {busy === "nav" ? "Saving…" : "Save & continue →"}
+            </GoldButton>
+          )}
+          {isLast && (
+            <GoldButton onClick={() => goTo(idx, true)} disabled={missing.length > 0 || !!busy}>
+              {busy === "generate" ? "Generating your Brand Brain…" : "Generate Brand Brain →"}
+            </GoldButton>
+          )}
+        </div>
+        {busy === "generate" && (
+          <p style={{ fontSize: 12.5, color: C.slate, marginTop: 12 }}>
+            Structuring your answers into 13 sections and drafting Messaging + Brand Rules — ~15 seconds.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   BRAND BRAIN  ·  /brain  — §6 view + §7 edit/regenerate
+   ============================================================ */
+function StatusBadge({ status }) {
+  const ai = status !== "approved";
+  return (
+    <span style={{ fontSize: 10.5, letterSpacing: ".1em", textTransform: "uppercase", padding: "2px 8px",
+      borderRadius: 999, whiteSpace: "nowrap",
+      background: ai ? "rgba(232,184,88,.12)" : "rgba(127,182,133,.12)",
+      color: ai ? C.goldHi : C.ok, border: `1px solid ${ai ? "rgba(232,184,88,.30)" : "rgba(127,182,133,.30)"}` }}>
+      {ai ? "AI suggested" : "Approved ✦"}
+    </span>
+  );
+}
+
+function BrainField({ sectionKey, field, onResult }) {
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState(field.value);
+  const [busy, setBusy] = useState("");
+  useEffect(() => { if (!editing) setDraft(field.value); }, [field.value, editing]);
+
+  async function run(fn, kind) {
+    setBusy(kind);
+    try { const r = await fn(); onResult(r.section, r.completeness); setEditing(false); }
+    catch (e) { onResult(null, null, e.message); }
+    finally { setBusy(""); }
+  }
+
+  return (
+    <div style={{ padding: "13px 0", borderBottom: `1px solid ${C.lineSoft}` }}>
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 10, marginBottom: 6 }}>
+        <span style={{ fontSize: 12, letterSpacing: ".1em", textTransform: "uppercase", color: C.gold }}>{field.label}</span>
+        <StatusBadge status={field.status} />
+      </div>
+      {editing ? (
+        <>
+          <textarea value={draft} rows={Math.min(8, Math.max(2, String(draft).split("\n").length + 1))}
+            onChange={(e) => setDraft(e.target.value)}
+            style={{ ...inputBase, resize: "vertical", lineHeight: 1.55 }} />
+          <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+            <GoldButton small onClick={() => run(() => patchBrainField(sectionKey, field.key, draft), "save")} disabled={!!busy}>
+              {busy === "save" ? "Saving…" : "Save"}
+            </GoldButton>
+            <GoldButton small ghost onClick={() => { setDraft(field.value); setEditing(false); }} disabled={!!busy}>Cancel</GoldButton>
+          </div>
+        </>
+      ) : (
+        <>
+          <div style={{ fontSize: 14, color: field.value ? C.mute : C.graphite, lineHeight: 1.6, whiteSpace: "pre-wrap" }}>
+            {field.value || "— not set —"}
+          </div>
+          <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+            <GoldButton small ghost onClick={() => { setDraft(field.value); setEditing(true); }}>Edit</GoldButton>
+            {field.generated && field.status === "approved" && (
+              <GoldButton small ghost onClick={() => run(() => regenerateBrain(sectionKey, field.key), "regen")} disabled={!!busy}>
+                {busy === "regen" ? "Regenerating…" : "↻ Regenerate this"}
+              </GoldButton>
+            )}
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+function BrainSectionCard({ section, onResult }) {
+  const [busy, setBusy] = useState("");
+  const [noteOpen, setNoteOpen] = useState(false);
+  const [note, setNote] = useState("");
+
+  async function run(fn, kind) {
+    setBusy(kind);
+    try { const r = await fn(); onResult(r.section, r.completeness); if (kind === "note") { setNote(""); setNoteOpen(false); } }
+    catch (e) { onResult(null, null, e.message); }
+    finally { setBusy(""); }
+  }
+
+  return (
+    <Card style={{ scrollMarginTop: 80 }} >
+      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", gap: 12, marginBottom: 4 }}>
+        <div>
+          <span style={{ fontFamily: SERIF, fontSize: 19, color: C.ivory }}>{section.label}</span>
+          <div style={{ fontSize: 11.5, color: C.slate, marginTop: 3 }}>
+            {section.defined
+              ? <span style={{ color: C.ok }}>Defined ✓</span>
+              : <span style={{ color: C.warn }}>Incomplete</span>}
+            {section.updatedAt && <> · updated {timeAgo(section.updatedAt)}</>}
+          </div>
+        </div>
+        {section.generated ? (
+          <GoldButton small ghost disabled={!!busy}
+            onClick={() => run(() => regenerateBrain(section.key), "regen")}>
+            {busy === "regen" ? "Regenerating…" : "↻ Regenerate section"}
+          </GoldButton>
+        ) : (
+          <GoldButton small ghost disabled={!!busy}
+            onClick={() => run(() => resyncBrainSection(section.key), "resync")}>
+            {busy === "resync" ? "Syncing…" : "↻ Re-sync from onboarding"}
+          </GoldButton>
+        )}
+      </div>
+      <div style={{ height: 1, background: C.lineSoft, margin: "10px 0 2px" }} />
+
+      {section.fields.map((f) => (
+        <BrainField key={f.key} sectionKey={section.key} field={f} onResult={onResult} />
+      ))}
+
+      {section.contextNotes && (
+        <div style={{ marginTop: 12, fontSize: 12.5, color: C.slate, borderLeft: `2px solid ${C.line}`, paddingLeft: 10, whiteSpace: "pre-wrap" }}>
+          <span style={{ color: C.graphite }}>Notes for AI: </span>{section.contextNotes}
+        </div>
+      )}
+      <div style={{ marginTop: 12 }}>
+        {noteOpen ? (
+          <div>
+            <textarea value={note} rows={2} placeholder="Extra context for future regenerations…"
+              onChange={(e) => setNote(e.target.value)} style={{ ...inputBase, resize: "vertical" }} />
+            <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+              <GoldButton small disabled={!note.trim() || !!busy}
+                onClick={() => run(() => addBrainNote(section.key, note.trim()), "note")}>
+                {busy === "note" ? "Saving…" : "Save note"}
+              </GoldButton>
+              <GoldButton small ghost onClick={() => { setNote(""); setNoteOpen(false); }}>Cancel</GoldButton>
+            </div>
+          </div>
+        ) : (
+          <button onClick={() => setNoteOpen(true)} style={{ background: "none", border: 0, cursor: "pointer",
+            fontFamily: SANS, fontSize: 12.5, color: C.slate }}>+ Add information</button>
+        )}
+      </div>
+    </Card>
+  );
+}
+
+function BrandBrainPage() {
+  const navigate = useNavigate();
+  const [data, setData] = useState(null);
+  const [state, setState] = useState("loading"); // loading | needsOnboarding | ready
+  const [err, setErr] = useState("");
+  const [gen, setGen] = useState(false);
+
+  useEffect(() => {
+    let off = false;
+    getBrain()
+      .then((d) => { if (!off) { setData(d); setState("ready"); } })
+      .catch((e) => {
+        if (off) return;
+        if (e.status === 404) setState("needsOnboarding");
+        else { setErr(e.message); setState("ready"); }
+      });
+    return () => { off = true; };
+  }, []);
+
+  function onResult(section, completeness, message) {
+    if (message) { setErr(message); return; }
+    setErr("");
+    setData((d) => ({
+      ...d,
+      completeness: completeness ?? d.completeness,
+      sections: d.sections.map((s) => (s.key === section.key ? section : s)),
+    }));
+  }
+
+  async function regenerateAll() {
+    setGen(true); setErr("");
+    try { const d = await generateBrain(); setData(d); }
+    catch (e) { setErr(e.message); }
+    finally { setGen(false); }
+  }
+
+  if (state === "loading") return <CenterNote>Loading your Brand Brain…</CenterNote>;
+
+  if (state === "needsOnboarding") {
+    return (
+      <div style={{ background: C.obsidian, color: C.ivory, minHeight: "100vh", fontFamily: SANS,
+        display: "grid", placeItems: "center", padding: 24 }}>
+        <div style={{ maxWidth: 440, textAlign: "center" }}>
+          <div style={{ fontFamily: SERIF, fontSize: 28, color: C.ivory, marginBottom: 10 }}>No Brand Brain yet</div>
+          <p style={{ fontSize: 14, color: C.mute, lineHeight: 1.6, marginBottom: 22 }}>
+            Answer the onboarding questions and we'll build your Brand Brain — 13 structured
+            sections you can edit and approve.
+          </p>
+          <GoldButton onClick={() => navigate("/build")}>Start onboarding →</GoldButton>
+        </div>
+      </div>
+    );
+  }
+
+  const notGenerated = !data?.generatedAt;
+
+  return (
+    <div style={{ background: C.obsidian, color: C.ivory, minHeight: "100vh", fontFamily: SANS }}>
+      <div style={{ position: "sticky", top: 0, zIndex: 40, background: "rgba(11,11,11,.82)",
+        backdropFilter: "blur(10px)", borderBottom: `1px solid ${C.lineSoft}` }}>
+        <div style={{ maxWidth: 960, margin: "0 auto", padding: "0 24px", height: 64,
+          display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <Wordmark size={22} />
+          <div style={{ display: "flex", gap: 10 }}>
+            <GoldButton small ghost onClick={() => navigate("/build")}>Edit onboarding</GoldButton>
+            <GoldButton small ghost onClick={() => navigate("/app")}>Demo app</GoldButton>
+          </div>
+        </div>
+      </div>
+
+      <div style={{ maxWidth: 960, margin: "0 auto", padding: "36px 24px 90px" }}>
+        <div style={{ display: "flex", gap: 24, alignItems: "center", flexWrap: "wrap", marginBottom: 8 }}>
+          <ScoreRing value={data.completeness} size={96} label="Complete" stroke={8} />
+          <div style={{ flex: 1, minWidth: 240 }}>
+            <div style={{ fontFamily: SERIF, fontSize: 28, color: C.ivory }}>Your Brand Brain</div>
+            <div style={{ fontSize: 13, color: C.slate, marginBottom: 12 }}>
+              {data.sections.filter((s) => s.defined).length} of {data.sections.length} sections defined
+              {data.generatedAt && <> · generated {timeAgo(data.generatedAt)}</>}
+            </div>
+            <GoldButton small ghost onClick={regenerateAll} disabled={gen}>
+              {gen ? "Regenerating…" : "↻ Regenerate all (approved fields stay locked)"}
+            </GoldButton>
+          </div>
+        </div>
+
+        <ErrBox msg={err} />
+
+        {notGenerated && (
+          <Card style={{ marginBottom: 20, textAlign: "center", background: "radial-gradient(closest-side, rgba(232,184,88,.08), transparent), " + C.jet }}>
+            <div style={{ fontFamily: SERIF, fontSize: 18, color: C.ivory, marginBottom: 6 }}>Generate your Brand Brain</div>
+            <p style={{ fontSize: 13.5, color: C.mute, marginBottom: 14 }}>
+              Turn your onboarding answers into 13 structured sections, with Messaging and Brand
+              Rules drafted by AI.
+            </p>
+            <GoldButton onClick={regenerateAll} disabled={gen}>{gen ? "Generating…" : "Generate now"}</GoldButton>
+          </Card>
+        )}
+
+        {/* per-section checklist */}
+        <Card style={{ marginBottom: 20 }}>
+          <div style={{ fontSize: 12, letterSpacing: ".14em", color: C.gold, marginBottom: 12 }}>SECTIONS</div>
+          <div style={{ display: "grid", gridTemplateColumns: "1fr", gap: 4 }} className="md:grid-cols-2">
+            {data.sections.map((s) => (
+              <a key={s.key} href={`#s-${s.key}`} style={{ display: "flex", justifyContent: "space-between",
+                padding: "6px 0", borderBottom: `1px solid ${C.lineSoft}`, textDecoration: "none" }}>
+                <span style={{ fontSize: 13, color: C.mute }}>{s.label}</span>
+                <span style={{ fontSize: 12, color: s.defined ? C.ok : C.slate }}>
+                  {s.defined ? "Defined ✓" : "Incomplete"}
+                </span>
+              </a>
+            ))}
+          </div>
+        </Card>
+
+        <div style={{ display: "grid", gap: 16 }}>
+          {data.sections.map((s) => (
+            <div key={s.key} id={`s-${s.key}`}>
+              <BrainSectionCard section={s} onResult={onResult} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ============================================================
+   AUTH  ·  /signin  ·  /signup
+   ============================================================ */
+function AuthShell({ title, subtitle, children, footer }) {
+  const navigate = useNavigate();
+  return (
+    <div style={{ background: C.obsidian, color: C.ivory, minHeight: "100vh", fontFamily: SANS,
+      display: "flex", flexDirection: "column" }}>
+      <div style={{ padding: "22px 24px" }}>
+        <button onClick={() => navigate("/")} style={{ background: "none", border: 0, cursor: "pointer" }}>
+          <Wordmark size={22} />
+        </button>
+      </div>
+      <div style={{ flex: 1, display: "grid", placeItems: "center", padding: "0 24px 60px" }}>
+        <div style={{ width: "100%", maxWidth: 400, position: "relative" }}>
+          <div style={{ position: "absolute", left: "50%", top: -60, transform: "translateX(-50%)",
+            width: 480, height: 240, pointerEvents: "none",
+            background: "radial-gradient(closest-side, rgba(232,184,88,.10), transparent 70%)" }} />
+          <div style={{ position: "relative" }}>
+            <h1 style={{ fontFamily: SERIF, fontSize: 30, color: C.ivory, margin: "0 0 8px" }}>{title}</h1>
+            <p style={{ fontFamily: SANS, fontSize: 14, color: C.mute, lineHeight: 1.6, margin: "0 0 24px" }}>{subtitle}</p>
+            {children}
+            <div style={{ marginTop: 18, fontSize: 13, color: C.slate }}>{footer}</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function AuthError({ msg }) {
+  if (!msg) return null;
+  return (
+    <div style={{ border: `1px solid ${C.warn}`, background: "rgba(224,176,80,.10)", color: C.goldHi,
+      borderRadius: 10, padding: "10px 14px", fontSize: 13.5, marginBottom: 16 }}>{msg}</div>
+  );
+}
+
+function useNextParam() {
+  const [params] = useSearchParams();
+  const next = params.get("next") || "/desk";
+  return next.startsWith("/") && !next.startsWith("//") ? next : "/desk";
+}
+
+function SignIn() {
+  const { user, loading, signIn } = useAuth();
+  const navigate = useNavigate();
+  const next = useNextParam();
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  if (!loading && user) return <Navigate to={next} replace />;
+
+  async function submit() {
+    if (busy) return;
+    setErr(""); setBusy(true);
+    try {
+      await signIn(email.trim(), password);
+      navigate(next, { replace: true });
+    } catch (e) {
+      setErr(e.message || "Could not sign in.");
+    } finally { setBusy(false); }
+  }
+  const onKey = (e) => { if (e.key === "Enter") submit(); };
+
+  return (
+    <AuthShell
+      title="Sign in"
+      subtitle="Welcome back. Sign in to your AuraOS workspace."
+      footer={<>New here? <Link2 to={`/signup?next=${encodeURIComponent(next)}`}>Create an account</Link2></>}
+    >
+      <AuthError msg={err} />
+      <Field label="Email" type="email" value={email} onChange={setEmail} placeholder="you@company.com" onKeyDown={onKey} />
+      <Field label="Password" type="password" value={password} onChange={setPassword} placeholder="••••••••••" onKeyDown={onKey} />
+      <GoldButton onClick={submit} disabled={busy || !email.trim() || !password} style={{ width: "100%" }}>
+        {busy ? "Signing in…" : "Sign in"}
+      </GoldButton>
+    </AuthShell>
+  );
+}
+
+function SignUp() {
+  const { user, loading, signUp } = useAuth();
+  const navigate = useNavigate();
+  const next = useNextParam();
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [err, setErr] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  if (!loading && user) return <Navigate to={next} replace />;
+
+  async function submit() {
+    if (busy) return;
+    setErr("");
+    if (password.length < 10) { setErr("Password must be at least 10 characters."); return; }
+    setBusy(true);
+    try {
+      await signUp(email.trim(), password, name.trim());
+      navigate("/verify-email", { replace: true });
+    } catch (e) {
+      setErr(e.message || "Could not create your account.");
+    } finally { setBusy(false); }
+  }
+  const onKey = (e) => { if (e.key === "Enter") submit(); };
+
+  return (
+    <AuthShell
+      title="Create your account"
+      subtitle="Verify your email, then create your workspace to start a free 7-day trial."
+      footer={<>Already have an account? <Link2 to={`/signin?next=${encodeURIComponent(next)}`}>Sign in</Link2></>}
+    >
+      <AuthError msg={err} />
+      <Field label="Your name" value={name} onChange={setName} placeholder="Full name" onKeyDown={onKey} />
+      <Field label="Email" type="email" value={email} onChange={setEmail} placeholder="you@company.com" onKeyDown={onKey} />
+      <Field label="Password" type="password" value={password} onChange={setPassword} placeholder="At least 10 characters" onKeyDown={onKey} />
+      <GoldButton onClick={submit} disabled={busy || !name.trim() || !email.trim() || !password} style={{ width: "100%" }}>
+        {busy ? "Creating…" : "Create account"}
+      </GoldButton>
+    </AuthShell>
+  );
+}
+
+function Link2({ to, children }) {
+  const navigate = useNavigate();
+  return (
+    <button onClick={() => navigate(to)} style={{ background: "none", border: 0, padding: 0, cursor: "pointer",
+      fontFamily: SANS, fontSize: 13, color: C.gold }}>{children}</button>
+  );
+}
+
+/* ============================================================
    ROOT
    ============================================================ */
 export default function App() {
   useFonts();
-  const [view, setView] = useState("landing");
-  useEffect(() => { window.scrollTo(0, 0); }, [view]);
-  return view === "landing"
-    ? <Landing onEnter={() => setView("app")} />
-    : <AppShell onExit={() => setView("landing")} />;
+  const { pathname } = useLocation();
+  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+  return (
+    <Routes>
+      <Route path="/verify-email" element={<VerifyEmail />} />
+      {Object.keys(publicPages).map(path=><Route key={path} path={path} element={<Website key={path} path={path} logo={<Wordmark size={37} />} />} />)}
+      <Route path="/demo/*" element={<Revenue demo logo={<Wordmark size={34} />} />} />
+      <Route path="/desk/*" element={<RequireAuth><Revenue logo={<Wordmark size={34} />} /></RequireAuth>} />
+      <Route path="/admin" element={<RequireAuth><Revenue admin /></RequireAuth>} />
+
+      <Route path="/enquire/:id" element={<Revenue capture />} />
+      <Route path="/brand" element={<LandingRoute />} />
+      <Route path="/signin" element={<SignIn />} />
+      <Route path="/signup" element={<SignUp />} />
+      <Route path="/build" element={<RequireAuth><Onboarding /></RequireAuth>} />
+      <Route path="/brain" element={<RequireAuth><BrandBrainPage /></RequireAuth>} />
+      <Route path="/app" element={<RequireAuth><AppRoute /></RequireAuth>} />
+      <Route path="*" element={<Navigate to="/" replace />} />
+    </Routes>
+  );
+}
+
+function LandingRoute() {
+  const navigate = useNavigate();
+  return (
+    <Landing
+      onSignIn={() => navigate("/signin")}
+      onEnter={() => navigate("/signup")}
+      onBuild={() => navigate("/build")}
+    />
+  );
+}
+
+function AppRoute() {
+  const navigate = useNavigate();
+  return <AppShell onExit={() => navigate("/")} />;
+}
+
+/* Gate a route on an authenticated session. */
+function RequireAuth({ children }) {
+  const { user, loading } = useAuth();
+  const { pathname } = useLocation();
+  if (loading) {
+    return (
+      <div style={{ background: C.obsidian, color: C.slate, minHeight: "100vh", display: "grid",
+        placeItems: "center", fontFamily: SANS, fontSize: 13, letterSpacing: ".16em",
+        textTransform: "uppercase" }}>Loading…</div>
+    );
+  }
+  if (!user) return <Navigate to={`/signin?next=${encodeURIComponent(pathname)}`} replace />;
+  if (!user.emailVerifiedAt && !user.legacyAccess) return <Navigate to="/verify-email" replace />;
+  return children;
 }

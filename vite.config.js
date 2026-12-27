@@ -57,5 +57,19 @@ function anthropicProxy(env) {
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
-  return { plugins: [react(), anthropicProxy(env)] };
+  // The onboarding flow talks to the Auraosbackend API. In dev we proxy those
+  // routes to it so the browser can use same-origin paths (no CORS, no key).
+  // Content Studio / Brand Check keep using the /api/ai middleware above.
+  const backend = env.BACKEND_URL || "http://localhost:4000";
+  return {
+    plugins: [react(), anthropicProxy(env)],
+    server: {
+      proxy: {
+        "/api/desk": { target: backend, changeOrigin: true },
+        "/api/auth": { target: backend, changeOrigin: true },
+        "/api/onboarding": { target: backend, changeOrigin: true },
+        "/api/brain": { target: backend, changeOrigin: true },
+      },
+    },
+  };
 });

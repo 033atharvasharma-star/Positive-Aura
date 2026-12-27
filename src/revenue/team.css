@@ -1,0 +1,20 @@
+.rd .tm-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:14px}
+.rd .tm-stats>*{display:grid;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px;gap:6px;text-align:left}
+.rd .tm-stats b{font-size:28px;font-weight:500;letter-spacing:-.04em}
+.rd .tm-stats button small:last-child,.rd .team summary,.rd .tm-work strong{color:var(--gold)}
+.rd .team :is(.actions,.sectionhead,.tabs){flex-wrap:wrap;gap:10px}
+.rd .tm-filters,.rd .tm-person,.rd .tm-member{display:flex;align-items:center;gap:14px}
+.rd .tm-filters{margin:18px 0}
+.rd .tm-filters select{width:auto}
+.rd .tm-member{flex-wrap:wrap;padding:16px 0;border-top:1px solid var(--line)}
+.rd .tm-person{flex:2 1 180px;min-width:0;overflow-wrap:anywhere}
+.rd .tm-role{background:#ffffff09;border:1px solid var(--line);border-radius:20px;padding:4px 12px;font-size:12px}
+.rd .tm-work{display:grid;gap:3px;min-width:155px;text-align:left}
+.rd .tm-member details[open]{width:100%}
+.rd .tm-add{display:grid;gap:14px;margin:16px 0;background:#ffffff04;padding:16px;border:1px solid var(--line);border-radius:12px}
+.rd .team .actions label{flex:1 1 170px}
+.rd .tm-add .actions{align-items:end}
+.rd .team code{overflow-wrap:anywhere}
+.rd .team summary{cursor:pointer}
+.rd .tm-stats button:hover{border-color:var(--gold)}
+@media(max-width:650px){.rd .tm-member{justify-content:space-between}.rd .tm-work{flex-basis:65%}.rd .tm-stats{grid-template-columns:1fr 1fr}.rd .tm-stats>*{padding:12px}.rd .tm-stats button{grid-column:1/-1}.rd .tm-filters input{min-width:0}}
