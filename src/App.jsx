@@ -1,4 +1,5 @@
 import Website, { publicPages } from './marketing/Website'
+import { req as recoveryRequest } from './api.js'
 import { VerifyEmail } from './revenue/Activation'
 import Revenue from "./revenue/Revenue.jsx";
 import React, { useState, useEffect, useRef, useMemo } from "react";
@@ -2082,6 +2083,57 @@ function useNextParam() {
   return next.startsWith("/") && !next.startsWith("//") ? next : "/desk";
 }
 
+function Recovery({ reset = false }) {
+  const [token] = useState(() => window.location.hash.slice(1))
+  const [email, setEmail] = useState("")
+  const [password, setPassword] = useState("")
+  const [confirm, setConfirm] = useState("")
+  const [error, setError] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [done, setDone] = useState(false)
+  useEffect(() => {
+    if (reset) window.history.replaceState(window.history.state, "", "/reset-password")
+  }, [reset])
+  const missing = reset && !/^[a-f0-9]{64}$/.test(token)
+  async function submit() {
+    if (busy) return
+    if (reset && password !== confirm) return setError("Passwords must match.")
+    setBusy(true)
+    setError("")
+    try {
+      await recoveryRequest(reset ? "/api/auth/reset-password" : "/api/auth/forgot-password", {
+        method: "POST", body: reset ? { token, password } : { email: email.trim() }
+      })
+      setDone(true)
+      setPassword("")
+      setConfirm("")
+    } catch (e) {
+      setError(e.message || "Please try again.")
+    } finally { setBusy(false) }
+  }
+  const title = done ? (reset ? "Password updated" : "Check your inbox")
+    : (reset ? "Choose a new password" : "Forgot your password?")
+  const subtitle = done ? (reset ? "Sign in again with your new password."
+    : "If this email belongs to a verified account, a link will arrive shortly. It expires in 20 minutes. Check spam too.")
+    : missing ? "Reopen the link from your email or request a new one."
+    : reset ? "Use at least 10 characters. Changing your password signs you out on all devices."
+    : "Enter the email address you verified with AuraOS."
+  return <AuthShell title={title} subtitle={subtitle}
+    footer={<>{reset && !done && <Link2 to="/forgot-password">Request a new link</Link2>}{" "}
+      <a style={{color:C.gold}} href="/signin">Back to sign in</a></>}>
+    {!done && !missing && <>
+      <AuthError msg={error} />
+      {reset ? <>
+        <Field type="password" label="New password" value={password} onChange={setPassword} />
+        <Field type="password" label="Confirm new password" value={confirm} onChange={setConfirm} />
+      </> : <Field type="email" label="Email" value={email} onChange={setEmail} />}
+      <GoldButton onClick={submit} disabled={busy || (reset ? !password || !confirm : !email.trim())} style={{width:"100%"}}>
+        {busy ? "Please wait…" : reset ? "Save new password" : "Send reset link"}
+      </GoldButton>
+    </>}
+  </AuthShell>
+}
+
 function SignIn() {
   const { user, loading, signIn } = useAuth();
   const navigate = useNavigate();
@@ -2117,6 +2169,7 @@ function SignIn() {
       <GoldButton onClick={submit} disabled={busy || !email.trim() || !password} style={{ width: "100%" }}>
         {busy ? "Signing in…" : "Sign in"}
       </GoldButton>
+      <div style={{marginTop:16}}><Link2 to="/forgot-password">Forgot password?</Link2></div>
     </AuthShell>
   );
 }
@@ -2190,6 +2243,8 @@ export default function App() {
       <Route path="/enquire/:id" element={<Revenue capture />} />
       <Route path="/brand" element={<LandingRoute />} />
       <Route path="/signin" element={<SignIn />} />
+      <Route path="/forgot-password" element={<Recovery />} />
+      <Route path="/reset-password" element={<Recovery key="reset" reset />} />
       <Route path="/signup" element={<SignUp />} />
       <Route path="/build" element={<RequireAuth><Onboarding /></RequireAuth>} />
       <Route path="/brain" element={<RequireAuth><BrandBrainPage /></RequireAuth>} />
