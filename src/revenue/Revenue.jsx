@@ -7,6 +7,7 @@ import { day, shift, report, group, stages, outcomes, localTime, utc, minor, par
 import { I, Btn, Field, Avatar, Empty, Badge, Chart } from './UI';
 import Admin from './Admin';
 import './desk.css';
+import {PublicLinks,BusinessPage} from './BusinessPage'
 const Team=React.lazy(()=>import('./Team'))
 const Invitations=React.lazy(()=>import('./Team').then(m=>({default:m.Invitations})))
 import { Setup, Expired } from './Activation'
@@ -332,7 +333,7 @@ function Desk({
       })), 'name'))}{breakdown('Booking value by employee', Object.fromEntries([...members,...(data.former||[])].map(m => [owner(m.id), money(r.recorded.filter(x => x.assignee === m.id).reduce((n, x) => n + x.value, 0))])))}</div></>;
   const tabs = items => <div className="tabs">{['All', ...items].map(v => <button key={v} className={filter === v ? 'on' : ''} onClick={() => pick(v)}>{v}</button>)}</div>;
   const searchBox = <div className="search"><I n="search" /><input placeholder="Search records…" aria-label="Search records" value={q} onChange={e => search(e.target.value)} /></div>;
-  const settings = <>{data.subscription && <section className="card"><h2>Subscription · {data.subscription.state}</h2><p>{data.subscription.name || (data.trialEndsAt ? "7-day trial" : "Existing workspace")} {data.subscription.currency && [data.subscription.currency,(data.subscription.amount/100).toFixed(2),data.subscription.interval].join(" · ")}</p>{data.subscription.end && <p>Access through {new Date(data.subscription.end).toLocaleString()}</p>}<p>{data.members.length} / {data.plan.limits.seats} seats · {data.plan.limits.enquiries} enquiries and {data.plan.limits.ai} AI requests per month</p><Link to="/pricing">View plans</Link></section>}<section className="card">{heading('Business profile')}{role === 'Owner' ? <Profile profile={profile} busy={busy} save={x => x.currency !== profile.currency && leads.length ? fail('Changing currency would relabel existing amounts.') : save('profile', x)} /> : <p>{profile.name} · {profile.zone} · {profile.currency}</p>}</section>
+  const settings = <>{!demo && data.page && <><PublicLinks data={data}/>{role === 'Owner' && <BusinessPage key={data.id} {...{data,save,busy}}/>}</>}{data.subscription && <section className="card"><h2>Subscription · {data.subscription.state}</h2><p>{data.subscription.name || (data.trialEndsAt ? "7-day trial" : "Existing workspace")} {data.subscription.currency && [data.subscription.currency,(data.subscription.amount/100).toFixed(2),data.subscription.interval].join(" · ")}</p>{data.subscription.end && <p>Access through {new Date(data.subscription.end).toLocaleString()}</p>}<p>{data.members.length} / {data.plan.limits.seats} seats · {data.plan.limits.enquiries} enquiries and {data.plan.limits.ai} AI requests per month</p><Link to="/pricing">View plans</Link></section>}<section className="card">{heading('Business profile')}{role === 'Owner' ? <Profile profile={profile} busy={busy} save={x => x.currency !== profile.currency && leads.length ? fail('Changing currency would relabel existing amounts.') : save('profile', x)} /> : <p>{profile.name} · {profile.zone} · {profile.currency}</p>}</section>
  <section className="card">{heading('Team','team')}<p>{members.length} members · Open Team to view permissions and workload.</p></section>
  <section className="card">{heading('Workspace tools')}{!demo && data.plan && <p>Monthly allowances · {data.plan.limits.enquiries} enquiries · {data.plan.limits.ai} AI requests · {data.plan.limits.seats} seats</p>}<div className="actions">
  {demo ? <Btn onClick={() => {
@@ -357,7 +358,7 @@ function Desk({
           }
         }}>Export JSON</Btn>}<Link to="/brand">Brand Brain</Link><Link to="/pricing">Pricing</Link></div></section></>;
   const pages = {
-    overview: () => <>{overview}<section className="card">{heading('Recent enquiries', 'enquiries')}{table(r.leads.slice(0, 6), true)}</section></>,
+    overview: () => <>{!demo && <PublicLinks data={data} edit={role==='Owner'?()=>go('settings'):null}/>}{overview}<section className="card">{heading('Recent enquiries', 'enquiries')}{table(r.leads.slice(0, 6), true)}</section></>,
     revenue: () => <>{overview}{reports}</>,
     reports: () => reports,
     enquiries: () => <section className="card"><div className="actions">{searchBox}{!staff&&<select style={{width:'auto',maxWidth:'100%'}} aria-label="Filter by teammate" value={person} onChange={e=>assignFilter(e.target.value)}><option value="">Everyone</option><option value="none">Unassigned · open</option>{members.map(m=><option key={m.id} value={m.id}>{m.name}</option>)}</select>}</div>{tabs(stages)}{table(leads.filter(x => (!person||(person==='none'?!x.assignee&&!['Lost','Completed'].includes(x.stage):x.assignee===person)) && matches(x) && (filter === 'All' || filter === x.stage)))}</section>,

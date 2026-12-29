@@ -1,0 +1,25 @@
+.rd .business-links{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin:0 0 18px}
+.rd .business-links a,.rd .page-editor code{overflow-wrap:anywhere;color:#edc57b}
+.rd .business-links h2{margin:0 0 4px;font-size:16px}
+.rd .page-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.rd .page-actions :is(button,a){font-size:13px;text-decoration:none;color:#faf4e9;padding:10px 14px;border:1px solid #434347;border-radius:9px;cursor:pointer;background:#222225}
+.rd .page-actions :is(button,a):hover{border-color:#dfb870}
+.rd .page-actions .publish{background:#ebc785;color:#17130f;font-weight:650}
+.rd .page-editor fieldset{padding:0;border:0;margin:0;min-width:0}
+.rd .page-editor p{margin:12px 0;color:#bebec3;line-height:1.55;overflow-wrap:anywhere}
+.rd .page-editor h3{margin:20px 0 10px}
+.rd :is(.page-choices,.page-fields){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:16px 0}
+.rd .page-fields label{display:grid;gap:6px;font-size:13px;color:#d3d3d7;min-width:0}
+.rd .page-fields input{width:100%;box-sizing:border-box;min-width:0;height:44px}
+.rd .page-choices button{text-align:left;display:grid;gap:6px;padding:12px;border:1px solid #434347;border-radius:14px;color:#faf4e9;cursor:pointer}
+.rd .page-choices button[aria-pressed=true]{border-color:#edc57b;background:#edc57b0e}
+.rd .page-choices small{color:#c0bfc3}
+.rd .page-choices .sample{display:grid;height:106px;padding:12px;gap:7px;border-radius:6px;grid-template-columns:1fr 1fr;grid-template-rows:1.5fr 1fr}
+.rd .sample span{border-radius:4px;background:#ffffffb0}
+.rd .sample span:first-child{grid-column:1/-1;border:1px solid #fffa;background:linear-gradient(110deg,#fff3 65%,#fff6 65%)}
+.rd .sample.directory{grid-template-rows:1fr 2fr}
+.rd .sample.directory span:last-child{background:repeating-linear-gradient(#fffc 0 12px,transparent 12px 17px)}
+.rd .page-editor details{margin-top:16px}
+.rd .page-editor summary{cursor:pointer;color:#edc57b}
+.rd .page-editor img{margin-top:10px;width:min(100%,460px);border-radius:12px}
+@media(max-width:620px){.rd .page-fields{grid-template-columns:1fr}.rd .page-choices{gap:6px}.rd .page-choices button{padding:7px}}
