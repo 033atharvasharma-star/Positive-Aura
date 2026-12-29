@@ -246,7 +246,7 @@ function GoldButton({ children, onClick, style, disabled, ghost, small }) {
         boxShadow: h && !disabled ? `0 8px 30px rgba(232,184,88,.28)` : `0 2px 12px rgba(232,184,88,.14)`,
         transform: h && !disabled ? "translateY(-1px)" : "none" };
   return (
-    <button onClick={disabled ? undefined : onClick} onMouseEnter={() => setH(true)} onMouseLeave={() => setH(false)} style={s}>
+    <button disabled={disabled} onClick={disabled ? undefined : onClick} onMouseEnter={() => setH(true)} onMouseLeave={() => setH(false)} style={s}>
       {children}
     </button>
   );
@@ -2052,10 +2052,10 @@ function AuthShell({ title, subtitle, children, footer }) {
           <Wordmark size={22} />
         </button>
       </div>
-      <div style={{ flex: 1, display: "grid", placeItems: "center", padding: "0 24px 60px" }}>
+      <div style={{ flex: 1, display: "grid", gridTemplateColumns: "minmax(0, 1fr)", placeItems: "center", padding: "0 24px 60px" }}>
         <div style={{ width: "100%", maxWidth: 400, position: "relative" }}>
           <div style={{ position: "absolute", left: "50%", top: -60, transform: "translateX(-50%)",
-            width: 480, height: 240, pointerEvents: "none",
+            width: "min(480px, 100vw)", height: 240, pointerEvents: "none",
             background: "radial-gradient(closest-side, rgba(232,184,88,.10), transparent 70%)" }} />
           <div style={{ position: "relative" }}>
             <h1 style={{ fontFamily: SERIF, fontSize: 30, color: C.ivory, margin: "0 0 8px" }}>{title}</h1>
@@ -2234,7 +2234,7 @@ export default function App() {
   useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
   return (
     <Routes>
-      <Route path="/verify-email" element={<VerifyEmail />} />
+      <Route path="/verify-email" element={<VerifyEmail Shell={AuthShell} Submit={GoldButton} />} />
       {Object.keys(publicPages).map(path=><Route key={path} path={path} element={<Website key={path} path={path} logo={<Wordmark size={37} />} />} />)}
       <Route path="/demo/*" element={<Revenue demo logo={<Wordmark size={34} />} />} />
       <Route path="/desk/*" element={<RequireAuth><Revenue logo={<Wordmark size={34} />} /></RequireAuth>} />

@@ -27,30 +27,55 @@ function Panel({title,step,children,error,signOut}) {
   </section></main>
 }
 
-export function VerifyEmail() {
+export function VerifyEmail({Shell, Submit}) {
   const {user,loading,refresh,signOut} = useAuth()
   const {run,busy,error} = useAction()
   const [resent,set] = useState(false)
-  if (loading) return <p>Opening account…</p>
+  const [code, setCode] = useState('')
+  const [action, setAction] = useState('')
+  if (loading) return <Shell title="Verify your email" subtitle="Opening your account…" />
   if (!user) return <Navigate to="/signin?next=/verify-email" replace/>
   if (user.emailVerifiedAt) return <Navigate to="/desk" replace/>
-  return <Panel title="Verify your email" {...{signOut,error}}>
-    <p>Account · <strong>{user.email}</strong></p>
-    {user.deliveryPending && !resent ? <p role="alert">Your account is saved. Delivery failed. Request a new code.</p> :
-      user.localMail ? <p>Local testing · Open the newest message for your address in <code>%LOCALAPPDATA%\AuraOS-Revenue\mail</code>. No email was sent.</p> :
-      <p>Check your inbox for your AuraOS verification code.</p>}
-    <form onSubmit={e=>{
-      e.preventDefault()
-      const code=new FormData(e.currentTarget).get('code')
-      run(async()=>{await req('/api/auth/verify-email',{method:'POST',body:{code}});await refresh()})
-    }}>
-      <label>Verification code<input name="code" autoComplete="one-time-code" required maxLength={12} minLength={12}/></label>
-      <p>Codes expire in 20 minutes. Your trial starts when you create a workspace.</p>
-      <button className="continue" disabled={busy}>Verify email →</button>
+  const pending = user.deliveryPending && !resent
+  function verify(e) {
+    e.preventDefault()
+    setAction('verify')
+    run(async () => {
+      await req('/api/auth/verify-email', {method:'POST', body:{code}})
+      await refresh()
+    })
+  }
+  function resend() {
+    setAction('resend')
+    run(async () => {
+      await req('/api/auth/resend-verification', {method:'POST', body:{}})
+      setCode('')
+      set(true)
+    })
+  }
+  return <Shell title="Verify your email"
+    subtitle={<>{pending || user.localMail ? 'Verifying ' : 'Enter the 12-character code sent to '}
+      <strong style={{color:'#f5f0e6',overflowWrap:'anywhere'}}>{user.email}</strong></>}
+    footer={<div className="verify-links">
+      <button disabled={busy} onClick={resend}>{busy && action==='resend' ? 'Requesting code…' : 'Request another code'}</button>
+      <button disabled={busy} onClick={signOut}>Sign out</button>
+    </div>}>
+    <form className="verify-form" onSubmit={verify}>
+      {user.localMail && <details>
+        <summary>Local testing · Find your code</summary>
+        Open the latest message in <code>%LOCALAPPDATA%\AuraOS-Revenue\mail</code>. No email was sent.
+      </details>}
+      {(error || pending) && <p role="alert">{error || 'Your account is saved. We couldn’t send the email. Request another code.'}</p>}
+      {resent && !error && !busy && <p role="status">New code issued. Use the latest message.</p>}
+      <label htmlFor="email-code">Verification code</label>
+      <input id="email-code" name="code" autoComplete="one-time-code" autoCapitalize="characters"
+        spellCheck={false} required minLength={12} maxLength={12} placeholder="Enter your code"
+        aria-describedby="code-help" value={code} readOnly={busy}
+        onChange={e=>setCode(e.target.value.toUpperCase())}/>
+      <p id="code-help">Your code expires in 20 minutes.</p>
+      <Submit disabled={busy} style={{width:'100%'}}>{busy && action==='verify' ? 'Verifying…' : 'Verify email →'}</Submit>
     </form>
-    <button disabled={busy} onClick={()=>run(async()=>{await req('/api/auth/resend-verification',{method:'POST',body:{}});set(true)})}>Request another code</button>
-    {resent && <p role="status">New code issued. Use the latest message.</p>}
-  </Panel>
+  </Shell>
 }
 
 export function Setup({initial,api,signOut,load}) {

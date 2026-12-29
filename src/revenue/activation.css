@@ -11,3 +11,25 @@
 .activation button:disabled{opacity:.55}
 .activation progress{width:100%;accent-color:#70ebcb;height:6px;display:block}
 .activation [role=alert]{color:#ffb9ab}
+
+/* Email verification shares the sign-in shell. */
+.verify-form, .verify-links {color:#a9aab1;font-size:14px;line-height:1.55}
+.verify-form label {display:block;margin-bottom:7px;font-size:13px}
+.verify-form input {
+  box-sizing:border-box;width:100%;padding:14px 16px;border:1px solid #38383b;
+  border-radius:10px;background:#141416;color:#f5f0e6;
+  font:500 18px/1.4 ui-monospace,monospace;letter-spacing:.16em;
+}
+.verify-form input::placeholder {font:400 15px system-ui,sans-serif;letter-spacing:normal;color:#8a8b92}
+.verify-form input:focus {border-color:#e8b858;outline:3px solid #e8b85820}
+.verify-form #code-help {font-size:13px;margin:8px 0 22px}
+.verify-form details {font-size:13px;overflow-wrap:anywhere;margin-bottom:18px}
+.verify-form summary {cursor:pointer}
+.verify-form [role] {padding:11px 14px;border-radius:10px;margin-bottom:16px}
+.verify-form [role=alert] {background:#e0b05018;border:1px solid #e0b050;color:#f8e0a8}
+.verify-form [role=status] {background:#7fb68518;color:#b4ddb8}
+.verify-links {display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.verify-links button {color:#e8b858;cursor:pointer;font-size:13px;padding:6px 0}
+.verify-links button:last-child {color:#b5b5ba}
+.verify-links button:hover {text-decoration:underline}
+.verify-links button:disabled {opacity:.6;cursor:wait}
