@@ -123,6 +123,6 @@ export default function Website({path,logo}){
       </div>}
       {path!=='/book-demo' && <section className="mk-wrap mk-end"><h2>See AuraOS in action.</h2><div className="mk-buttons"><Link className="mk-primary" to="/book-demo">Book a demo →</Link><Link to="/demo">Explore sample workspace ↗</Link></div></section>}
     </main>
-    <footer className="mk-wrap"><Link to="/">{logo}</Link><Link to="/product">Product</Link><Link to="/pricing">Pricing</Link><Link to="/demo">Demo</Link><AppLink to={user?'/desk':'/signin'}>{user?'Workspace':'Sign in'}</AppLink><span>© {new Date().getFullYear()} Aura6Media</span></footer>
+    <footer className="mk-wrap"><Link to="/">{logo}</Link><Link to="/product">Product</Link><Link to="/pricing">Pricing</Link><Link to="/demo">Demo</Link><a href="/auraos-booking-guide.pdf" download>Booking setup guide (PDF)</a><AppLink to={user?'/desk':'/signin'}>{user?'Workspace':'Sign in'}</AppLink><span>© {new Date().getFullYear()} Aura6Media</span></footer>
   </div>
 }

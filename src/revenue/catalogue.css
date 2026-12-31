@@ -3,6 +3,9 @@
 .rd .cat h2{margin:0 0 8px;font-size:18px}
 .rd .cat p,.rd .cat small{color:#bdbdc5;line-height:1.55}
 .rd .cat a,.rd .cat summary{color:#edc57b;cursor:pointer}
+.rd .cat .guide-download{display:inline-flex;align-items:center;gap:7px;min-height:36px;font-size:14px;line-height:1.4;text-decoration:underline;text-underline-offset:4px}
+.rd .cat .guide-download::before{content:"↓";font-size:18px}
+.rd .cat .guide-download:hover{color:#ffdfa0}
 .rd .cat-head,.rd .cat-days{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
 .rd .cat-head{justify-content:space-between}
 .rd .cat button{padding:11px 15px;border:1px solid #414147;background:#222226;border-radius:10px;color:#fafafa;cursor:pointer;font:inherit}

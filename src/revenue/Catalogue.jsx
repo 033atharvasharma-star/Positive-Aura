@@ -98,6 +98,7 @@ function Editor({data,api,save,busy}){
     <section className="card">
       <div className="cat-head"><div><h2>Service library</h2><p>{items.filter(s=>s.visible).length} listed · {items.length} total · {currency}</p></div>
       <button type="button" onClick={()=>append([blank])} disabled={items.length>=60}>+ Add service</button></div>
+      <a className="guide-download" href="/auraos-booking-guide.pdf" download>Download booking setup guide (PDF)</a>
       <Extract {...{data,api,append}}/>
       <div className="cat-grid"><div className="cat-list">
         {items.map((s,i)=><button type="button" aria-pressed={i===active} key={i} onClick={()=>choose(i)}>

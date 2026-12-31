@@ -44,7 +44,9 @@ export default function Integrations({data,api,demo}){
   const copy=async value=>{try{await navigator.clipboard.writeText(value);say('Copied')}catch{say('Select the text and copy it manually.')}}
   return <div className="cat">
     {search&&<Partners key={data.id+search} {...{data,api}}/>}
-    <section className="card"><h2>Embed on your website</h2>
+    <section className="card"><div className="cat-head"><h2>Embed on your website</h2>
+      <a className="guide-download" href="/auraos-booking-guide.pdf" download>Download booking setup guide (PDF)</a>
+    </div>
     {!data.page?.published?<p><Link to="/desk/settings">Publish your business website in Settings</Link> to activate the catalogue and widget.</p>:
       <div className="cat-grid"><div>
         <p>Choose a layout. Paste the code into an HTML block on your existing site. No private key required.</p>
