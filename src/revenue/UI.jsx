@@ -1,5 +1,7 @@
 import React, { useId, useState } from 'react';
 const paths = {
+  catalogue:'M3 4h18v16H3z M7 9h10 M7 14h10',
+  integrations:'M3 12a9 9 0 0 0 18 0 9 9 0 0 0-18 0 M3 12h18 M12 3q-8 9 0 18 8-9 0-18',
   overview: 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z',
   revenue: 'M3 3v18h18 M7 15l4-5 4 2 6-7 M16 5h5v5',
   enquiries: 'M3 5h18v13H9l-6 4z M7 10h10 M7 14h6',

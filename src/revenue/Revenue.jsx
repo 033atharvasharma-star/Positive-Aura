@@ -1,4 +1,6 @@
-import Connections from './Connections'
+const Payments=React.lazy(()=>import('./Integrations').then(m=>({default:m.Payments})))
+const Catalogue=React.lazy(()=>import('./Catalogue'))
+const Integrations=React.lazy(()=>import('./Integrations'))
 import React, { useEffect, useState } from 'react';
 import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../auth';
@@ -22,6 +24,8 @@ const nav = {
   assistant: 'AI assistant',
   reports: 'Reports',
   team:'Team',
+  catalogue:'Services & catalogue',
+  integrations:'Website integrations',
   settings: 'Settings'
 };
 const fields = {
@@ -57,7 +61,7 @@ function Profile({
   save,
   busy
 }) {
-  return <form className="gridform" onSubmit={e => save(formData(e))}>{Object.entries(fields).map(([k, label]) => <Field key={k} label={label} required={['name', 'zone', 'currency', 'services'].includes(k)} name={k} value={profile[k] || {
+  return <form className="gridform" onSubmit={e => save(formData(e))}>{Object.entries(fields).filter(([name])=>name!=='services'||!profile.catalogueMode).map(([k, label]) => <Field key={k} label={label} required={['name', 'zone', 'currency', 'services'].includes(k)} name={k} value={profile[k] || {
       zone: 'Asia/Kolkata',
       currency: 'INR',
       country: 'India'
@@ -334,7 +338,7 @@ function Desk({
       })), 'name'))}{breakdown('Booking value by employee', Object.fromEntries([...members,...(data.former||[])].map(m => [owner(m.id), money(r.recorded.filter(x => x.assignee === m.id).reduce((n, x) => n + x.value, 0))])))}</div></>;
   const tabs = items => <div className="tabs">{['All', ...items].map(v => <button key={v} className={filter === v ? 'on' : ''} onClick={() => pick(v)}>{v}</button>)}</div>;
   const searchBox = <div className="search"><I n="search" /><input placeholder="Search records…" aria-label="Search records" value={q} onChange={e => search(e.target.value)} /></div>;
-  const settings = <>{!demo && role === 'Owner' && <Connections key={data.id} workspaceId={data.id} api={api}/>}{!demo && data.page && <><PublicLinks data={data}/>{role === 'Owner' && <BusinessPage key={data.id} {...{data,save,busy}}/>}</>}{data.subscription && <section className="card"><h2>Subscription · {data.subscription.state}</h2><p>{data.subscription.name || (data.trialEndsAt ? "7-day trial" : "Existing workspace")} {data.subscription.currency && [data.subscription.currency,(data.subscription.amount/100).toFixed(2),data.subscription.interval].join(" · ")}</p>{data.subscription.end && <p>Access through {new Date(data.subscription.end).toLocaleString()}</p>}<p>{data.members.length} / {data.plan.limits.seats} seats · {data.plan.limits.enquiries} enquiries and {data.plan.limits.ai} AI requests per month</p><Link to="/pricing">View plans</Link></section>}<section className="card">{heading('Business profile')}{role === 'Owner' ? <Profile profile={profile} busy={busy} save={x => x.currency !== profile.currency && leads.length ? fail('Changing currency would relabel existing amounts.') : save('profile', x)} /> : <p>{profile.name} · {profile.zone} · {profile.currency}</p>}</section>
+  const settings = <>{!demo && role === 'Owner' && <section className="card"><h2>Website connections</h2><p><Link to="/desk/integrations">Embed a widget or manage website API →</Link></p><Link to="/desk/catalogue">Edit services &amp; catalogue →</Link></section>}{!demo && data.page && <><PublicLinks data={data}/>{role === 'Owner' && <BusinessPage key={data.id} {...{data,save,busy}}/>}</>}{data.subscription && <section className="card"><h2>Subscription · {data.subscription.state}</h2><p>{data.subscription.name || (data.trialEndsAt ? "7-day trial" : "Existing workspace")} {data.subscription.currency && [data.subscription.currency,(data.subscription.amount/100).toFixed(2),data.subscription.interval].join(" · ")}</p>{data.subscription.end && <p>Access through {new Date(data.subscription.end).toLocaleString()}</p>}<p>{data.members.length} / {data.plan.limits.seats} seats · {data.plan.limits.enquiries} enquiries and {data.plan.limits.ai} AI requests per month</p><Link to="/pricing">View plans</Link></section>}<section className="card">{heading('Business profile')}{role === 'Owner' ? <Profile profile={{...profile,catalogueMode:!!data.catalogue?.revision}} busy={busy} save={x => x.currency !== profile.currency && leads.length ? fail('Changing currency would relabel existing amounts.') : save('profile', x)} /> : <p>{profile.name} · {profile.zone} · {profile.currency}</p>}</section>
  <section className="card">{heading('Team','team')}<p>{members.length} members · Open Team to view permissions and workload.</p></section>
  <section className="card">{heading('Workspace tools')}{!demo && data.plan && <p>Monthly allowances · {data.plan.limits.enquiries} enquiries · {data.plan.limits.ai} AI requests · {data.plan.limits.seats} seats</p>}<div className="actions">
  {demo ? <Btn onClick={() => {
@@ -369,10 +373,12 @@ function Desk({
         Upcoming: r.upcoming,
         Completed: tasks.filter(t => t.doneAt)
       }[filter] || r.pending).filter(t => matches(lead(t.leadId))))}</section>,
-    appointments: () => <section className="card">{searchBox}{tabs(outcomes)}{bookings.filter(b => matches(lead(b.leadId)) && (filter === 'All' || b.status === filter)).map(b => <button className="line" key={b.id} onClick={() => show('Appointment', b.leadId, b)}><span className="grow"><strong>{customer(lead(b.leadId)).name}</strong><small>{b.service} · {date(b.at, true)} · {owner(b.assignee)}</small></span>{money(b.value)}<Badge v={b.status} /><I n="next" /></button>)}{!bookings.some(b => matches(lead(b.leadId)) && (filter === 'All' || b.status === filter)) && <Empty>Record an appointment from an enquiry.</Empty>}</section>,
+    appointments: () => <section className="card">{data.payments&&<React.Suspense fallback={null}><Payments key={data.id} {...{data,api}}/></React.Suspense>}{searchBox}{tabs(outcomes)}{bookings.filter(b => matches(lead(b.leadId)) && (filter === 'All' || b.status === filter)).map(b => <button className="line" key={b.id} onClick={() => show('Appointment', b.leadId, b)}><span className="grow"><strong>{customer(lead(b.leadId)).name}</strong><small>{b.service} · {date(b.at, true)} · {owner(b.assignee)}</small></span>{money(b.value)}<Badge v={b.status} /><I n="next" /></button>)}{!bookings.some(b => matches(lead(b.leadId)) && (filter === 'All' || b.status === filter)) && <Empty>Record an appointment from an enquiry.</Empty>}</section>,
     customers: () => <section className="card">{searchBox}{customers.filter(c => leads.some(l => l.customerId === c.id && matches(l))).map(c => <button key={c.id} className="line" onClick={() => show('Customer', leads.find(l => l.customerId === c.id).id)}><Avatar name={c.name} /><span className="grow"><strong>{c.name}</strong><small>{c.phone || c.email}</small></span>{leads.filter(l => l.customerId === c.id).length} enquiries<I n="next" /></button>)}{!leads.some(matches) && <Empty />}</section>,
     assistant: () => <section className="card">{!demo&&data.aiUsage&&<><h2>AI Sales Assistant</h2><p>{data.aiUsage.status} · {data.aiUsage.used} / {data.aiUsage.limit} requests used</p>{data.aiUsage.warning&&<p role="status">Approaching your AI allowance.</p>}<Btn onClick={()=>load(data.id)}>Refresh allowance</Btn></>}{heading('Choose an enquiry')}<p>{demo ? 'Sample drafts use local templates. ' : ''}Review every draft before approval. Nothing is sent.</p>{searchBox}{leads.filter(matches).map(l => <button className="line" key={l.id} onClick={() => show('AI assistant', l.id)}><I n="assistant" /><span className="grow">{customer(l).name}<small>{l.service} · {l.message}</small></span><Badge v={l.stage} /></button>)}{!leads.some(matches) && <Empty />}</section>,
     team:()=> <React.Suspense fallback={<p role="status">Loading team…</p>}><Team {...{data,save,busy,demo}} report={r} refresh={()=>load(data.id)} inspect={id=>{go('enquiries');assignFilter(id)}}/></React.Suspense>,
+    catalogue:()=> <React.Suspense fallback="Loading catalogue…"><Catalogue {...{data,api,save,busy}}/></React.Suspense>,
+    integrations:()=> <React.Suspense fallback="Loading integrations…"><Integrations key={data.id} {...{data,api,demo}}/></React.Suspense>,
     settings: () => settings
   };
   async function generate() {
@@ -422,7 +428,8 @@ function Desk({
   function drawer() {
     if (kind === 'Search') return <>{searchBox}{leads.filter(matches).slice(0, 25).map(l => <button className="line" key={l.id} onClick={() => show('Enquiry', l.id)}>{customer(l).name}<span className="grow">{l.service}</span><Badge v={l.stage} /></button>)}{!leads.some(matches) && <Empty />}</>;
     if (kind === 'Workspace') return <div className="stack"><strong>{profile.name} · {role}</strong>{demo ? <><p>Fictional records saved in this browser. Use sample details only.</p><Link to="/signup?next=/desk">Create workspace</Link><Link to="/desk">Sign in</Link></> : <>{spaces.map(s => <Btn key={s.id} onClick={() => {
-          go('overview');
+          if(page==='integrations' && new URLSearchParams(location.search).has('client_id'))show(null)
+          else go('overview');
           load(s.id);
         }}>{s.name}</Btn>)}<Btn onClick={async () => {
           await signOut();
@@ -479,7 +486,7 @@ function Desk({
  {menu && <button className="shade" aria-label="Hide menu" onClick={() => toggle(false)} />}
  <aside className={menu ? 'visible' : ''}><Link to="/" className="brand">{logo}</Link>
  <button className="space" onClick={() => show('Workspace')}><span className="monogram">{profile.name[0]}</span><span className="grow"><strong>{profile.name}</strong><small>{demo ? 'Sample workspace' : role}</small></span><I n="down" size={15} /></button>
- <nav>{Object.entries(nav).map(([key, label], i) => <React.Fragment key={key}>{[0, 2, 6, 8].includes(i) && <small>{{
+ <nav>{Object.entries(nav).filter(([key])=>!['catalogue','integrations'].includes(key)||(!demo&&role==='Owner')).map(([key, label], i) => <React.Fragment key={key}>{[0, 2, 6, 8].includes(i) && <small>{{
               0: 'Workspace',
               2: 'Operations',
               6: 'Intelligence', 8:'Management'

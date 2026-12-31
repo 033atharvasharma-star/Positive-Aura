@@ -4,9 +4,9 @@ Keep your existing website, DNS and email. Send events from a trusted backend or
 
 ## Connect one website
 
-1. Download auraos-connector.mjs from Revenue Desk → Settings → Website connections. Review the file and place it outside your site's public directory. Use a supported Node.js release with Node 20+ APIs. No npm packages required.
+1. Download auraos-connector.mjs from Revenue Desk → Website integrations → Manage website API. Review the file and place it outside your site's public directory. Use a supported Node.js release with Node 20+ APIs. No npm packages required.
 2. Run `node auraos-connector.mjs init` on a trusted machine. Put the generated AURAOS_PRIVATE_KEY value in the website server's secret manager. Restrict access to the generated file and remove it securely after importing. Never share the file or put the private key in Git, a form, logs, browser JavaScript or a VITE_ variable.
-3. The verified workspace owner enters the hostname and the 43-character **public** key in Settings. Leave confirmed bookings unchecked for public forms. The hostname is a label. The key identifies the sender and the connection determines the workspace.
+3. The verified workspace owner enters the hostname and the 43-character **public** key under Website integrations. Leave confirmed bookings unchecked for public forms. The hostname is a label. The key identifies the sender and the connection determines the workspace.
 4. Copy the displayed connection ID to AURAOS_CONNECTION_ID on that same server. Restart the server with both variables. Use separate keys per business. For multiple sites choose credentials from trusted server configuration, never from a visitor's inputs.
 5. Submit a test enquiry with a unique ID and find it under Enquiries in the correct dashboard. Check the website entry in its timeline. This consumes one enquiry. Repeat with the same ID and data to check deduplication.
 

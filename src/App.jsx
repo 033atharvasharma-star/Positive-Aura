@@ -2273,7 +2273,7 @@ function AppRoute() {
 /* Gate a route on an authenticated session. */
 function RequireAuth({ children }) {
   const { user, loading } = useAuth();
-  const { pathname } = useLocation();
+  const { pathname, search } = useLocation();
   if (loading) {
     return (
       <div style={{ background: C.obsidian, color: C.slate, minHeight: "100vh", display: "grid",
@@ -2281,7 +2281,7 @@ function RequireAuth({ children }) {
         textTransform: "uppercase" }}>Loading…</div>
     );
   }
-  if (!user) return <Navigate to={`/signin?next=${encodeURIComponent(pathname)}`} replace />;
+  if (!user) return <Navigate to={`/signin?next=${encodeURIComponent(pathname + (pathname==='/desk/integrations'?search:''))}`} replace />;
   if (!user.emailVerifiedAt && !user.legacyAccess) return <Navigate to="/verify-email" replace />;
   return children;
 }
