@@ -434,7 +434,7 @@ function Desk({
         }}>{s.name}</Btn>)}<Btn onClick={async () => {
           await signOut();
           navigate('/');
-        }}>Sign out</Btn></>}<Link to="/brand">Brand Brain</Link><Link to="/pricing">Pricing</Link></div>;
+        }}>Sign out</Btn></>}<Link to="/pricing">Pricing</Link></div>;
     if (kind === 'Import CSV') return <div className="stack"><p>Use the header below with up to 100 rows. Include phone or email, a service and a supported source. Amounts use {profile.currency}.</p><code>name,phone,email,service,source,message,value</code><small>{sources.join(' · ')}</small><input type="file" accept=".csv" onChange={async e => {
         rows(null);
         fail('');
